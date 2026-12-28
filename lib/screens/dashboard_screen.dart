@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/session_service.dart';
 import 'login_screen.dart';
+import 'tutor_panel.dart';
 
 class DashboardScreen extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -79,6 +80,7 @@ class _DashboardScreenState
 
     return Scaffold(
       backgroundColor: const Color(0xFFF0F5F7),
+
       appBar: AppBar(
         title: Text(panelTitle),
         actions: [
@@ -90,11 +92,18 @@ class _DashboardScreenState
         ],
       ),
 
-      body: Center(
+      body: role == 'tutor'
+          ? TutorPanel(
+        token: widget.token,
+        userName: widget.user['name'].toString(),
+      )
+          : Center(
         child: Padding(
           padding: const EdgeInsets.all(25),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment:
+            MainAxisAlignment.center,
+
             children: [
               const Icon(
                 Icons.school,
