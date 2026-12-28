@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'register_screen.dart';
+import 'dashboard_screen.dart';
 import '../widgets/captcha_widget.dart';
 import '../services/api_service.dart';
+import '../services/session_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -48,6 +50,8 @@ class _LoginScreenState extends State<LoginScreen> {
       loading = true;
     });
 
+    bool signedIn = false;
+
     try {
       final data = await ApiService.post('login.php', {
         'email': emailController.text.trim(),
@@ -59,16 +63,37 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       if (data['success'] == true) {
-        showMessage('Login successful');
+        final token = data['token'] as String;
+
+        final user = Map<String, dynamic>.from(
+          data['user'],
+        );
+
+        await SessionService.saveToken(token);
+
+        if (!mounted) return;
+
+        signedIn = true;
+
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(
+            builder: (context) => DashboardScreen(
+              user: user,
+              token: token,
+            ),
+          ),
+              (route) => false,
+        );
       } else {
         showMessage(data['message'] ?? 'Login failed');
       }
     } catch (e) {
       if (mounted) {
-        showMessage('Could not connect to server');
+        showMessage('Could not complete login');
       }
     } finally {
-      if (mounted) {
+      if (mounted && !signedIn) {
         setState(() {
           loading = false;
         });
@@ -195,14 +220,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextButton(
                     onPressed: loading
                         ? null
-                        : () {
-                      Navigator.push(
+                        : () async {
+                      await Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (context) =>
                           const RegisterScreen(),
                         ),
                       );
+
+                      if (mounted) {
+                        captchaKey.currentState?.refresh();
+                      }
                     },
                     child: const Text(
                       "Don't have an account? Register",
