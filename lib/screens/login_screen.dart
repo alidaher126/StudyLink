@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'register_screen.dart';
+import '../widgets/captcha_widget.dart';
+import '../services/api_service.dart';
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -10,32 +13,69 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  final captchaController = TextEditingController();
 
+  final captchaKey = GlobalKey<CaptchaWidgetState>();
+
+  String? captchaId;
   bool hidePassword = true;
+  bool loading = false;
 
   @override
   void dispose() {
     emailController.dispose();
     passwordController.dispose();
+    captchaController.dispose();
     super.dispose();
   }
 
-  void login() {
+  void showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> login() async {
     if (emailController.text.trim().isEmpty ||
-        passwordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please fill in all fields'),
-        ),
-      );
+        passwordController.text.isEmpty ||
+        captchaController.text.trim().isEmpty ||
+        captchaId == null) {
+      showMessage('Please fill in all fields');
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Authentication API not connected yet'),
-      ),
-    );
+    setState(() {
+      loading = true;
+    });
+
+    try {
+      final data = await ApiService.post('login.php', {
+        'email': emailController.text.trim(),
+        'password': passwordController.text,
+        'captcha_id': captchaId,
+        'captcha_answer': captchaController.text.trim(),
+      });
+
+      if (!mounted) return;
+
+      if (data['success'] == true) {
+        showMessage('Login successful');
+      } else {
+        showMessage(data['message'] ?? 'Login failed');
+      }
+    } catch (e) {
+      if (mounted) {
+        showMessage('Could not connect to server');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          loading = false;
+        });
+
+        captchaKey.currentState?.refresh();
+      }
+    }
   }
 
   @override
@@ -56,7 +96,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     size: 80,
                     color: Color(0xFF155E75),
                   ),
+
                   const SizedBox(height: 12),
+
                   const Text(
                     'StudyLink',
                     textAlign: TextAlign.center,
@@ -66,12 +108,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: Color(0xFF155E75),
                     ),
                   ),
+
                   const Text(
                     'Learn together. Grow together.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.grey),
                   ),
+
                   const SizedBox(height: 40),
+
                   const Text(
                     'Welcome back',
                     style: TextStyle(
@@ -79,7 +124,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+
                   const SizedBox(height: 20),
+
                   TextField(
                     controller: emailController,
                     keyboardType: TextInputType.emailAddress,
@@ -89,7 +136,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       border: OutlineInputBorder(),
                     ),
                   ),
+
                   const SizedBox(height: 16),
+
                   TextField(
                     controller: passwordController,
                     obscureText: hidePassword,
@@ -111,21 +160,47 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 26),
+
+                  const SizedBox(height: 20),
+
+                  CaptchaWidget(
+                    key: captchaKey,
+                    purpose: 'login',
+                    answerController: captchaController,
+                    onIdChanged: (id) {
+                      captchaId = id;
+                    },
+                  ),
+
+                  const SizedBox(height: 20),
+
                   FilledButton(
-                    onPressed: login,
+                    onPressed: loading ? null : login,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(double.infinity, 54),
                     ),
-                    child: const Text('Sign in'),
+                    child: loading
+                        ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                      ),
+                    )
+                        : const Text('Sign in'),
                   ),
+
                   const SizedBox(height: 15),
+
                   TextButton(
-                    onPressed: () {
+                    onPressed: loading
+                        ? null
+                        : () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const RegisterScreen(),
+                          builder: (context) =>
+                          const RegisterScreen(),
                         ),
                       );
                     },
