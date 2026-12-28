@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
-
+import 'tutor_bookings_screen.dart';
 class TutorPanel extends StatefulWidget {
   final String token;
   final String userName;
@@ -517,7 +517,22 @@ class _TutorPanelState extends State<TutorPanel> {
             icon: const Icon(Icons.add),
             label: const Text('Create Availability'),
           ),
+          const SizedBox(height: 10),
 
+          OutlinedButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => TutorBookingsScreen(
+                    token: widget.token,
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.people_outline),
+            label: const Text('Booked Sessions'),
+          ),
           const SizedBox(height: 25),
 
           const Text(

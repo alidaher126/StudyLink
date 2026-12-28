@@ -3,6 +3,7 @@ import '../services/api_service.dart';
 import '../services/session_service.dart';
 import 'login_screen.dart';
 import 'tutor_panel.dart';
+import 'student_panel.dart';
 
 class DashboardScreen extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -69,13 +70,35 @@ class _DashboardScreenState
     final role = widget.user['role'];
 
     String panelTitle;
+    Widget panel;
 
-    if (role == 'admin') {
-      panelTitle = 'Admin Panel';
-    } else if (role == 'tutor') {
+    if (role == 'tutor') {
       panelTitle = 'Tutor Panel';
-    } else {
+
+      panel = TutorPanel(
+        token: widget.token,
+        userName: widget.user['name'].toString(),
+      );
+
+    } else if (role == 'student') {
       panelTitle = 'Student Panel';
+
+      panel = StudentPanel(
+        token: widget.token,
+      );
+
+    } else {
+      panelTitle = 'Admin Panel';
+
+      panel = Center(
+        child: Text(
+          "Welcome, ${widget.user['name']}",
+          style: const TextStyle(
+            fontSize: 25,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      );
     }
 
     return Scaffold(
@@ -83,6 +106,7 @@ class _DashboardScreenState
 
       appBar: AppBar(
         title: Text(panelTitle),
+
         actions: [
           IconButton(
             onPressed: loading ? null : logout,
@@ -92,46 +116,7 @@ class _DashboardScreenState
         ],
       ),
 
-      body: role == 'tutor'
-          ? TutorPanel(
-        token: widget.token,
-        userName: widget.user['name'].toString(),
-      )
-          : Center(
-        child: Padding(
-          padding: const EdgeInsets.all(25),
-          child: Column(
-            mainAxisAlignment:
-            MainAxisAlignment.center,
-
-            children: [
-              const Icon(
-                Icons.school,
-                size: 80,
-                color: Color(0xFF155E75),
-              ),
-
-              const SizedBox(height: 20),
-
-              Text(
-                "Welcome, ${widget.user['name']}",
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              Text(
-                panelTitle,
-                style: const TextStyle(fontSize: 19),
-              ),
-            ],
-          ),
-        ),
-      ),
+      body: panel,
     );
   }
 }
