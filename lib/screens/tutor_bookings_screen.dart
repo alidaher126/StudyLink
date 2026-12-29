@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
-
+import '../services/notification_service.dart';
 class TutorBookingsScreen extends StatefulWidget {
   final String token;
 
@@ -23,7 +23,6 @@ class _TutorBookingsScreenState
     super.initState();
     bookings = loadBookings();
   }
-
   Future<List<dynamic>> loadBookings() async {
     final result = await ApiService.get(
       'tutor_bookings.php',
@@ -31,7 +30,14 @@ class _TutorBookingsScreenState
     );
 
     if (result['success'] == true) {
-      return result['bookings'];
+      final List<dynamic> items = result['bookings'];
+
+      await NotificationService.syncBookings(
+        items,
+        role: 'tutor',
+      );
+
+      return items;
     }
 
     throw Exception('Could not load bookings');

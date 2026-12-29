@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
-
+import '../services/notification_service.dart';
 class StudentPanel extends StatefulWidget {
   final String token;
 
@@ -112,7 +112,6 @@ class _StudentPanelState extends State<StudentPanel> {
       }
     }
   }
-
   Future<void> loadReservations() async {
     final result = await ApiService.get(
       'reservations.php',
@@ -125,6 +124,11 @@ class _StudentPanelState extends State<StudentPanel> {
       setState(() {
         reservations = result['reservations'];
       });
+
+      await NotificationService.syncBookings(
+        reservations,
+        role: 'student',
+      );
     } else {
       throw Exception('Could not load reservations');
     }

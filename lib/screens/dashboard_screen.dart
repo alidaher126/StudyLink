@@ -4,7 +4,8 @@ import '../services/session_service.dart';
 import 'login_screen.dart';
 import 'tutor_panel.dart';
 import 'student_panel.dart';
-
+import 'admin_panel.dart';
+import '../services/notification_service.dart';
 class DashboardScreen extends StatefulWidget {
   final Map<String, dynamic> user;
   final String token;
@@ -37,7 +38,7 @@ class _DashboardScreenState
       if (data['success'] == true ||
           data['_status'] == 401) {
         await SessionService.clearToken();
-
+        await NotificationService.clear();
         if (!mounted) return;
 
         Navigator.pushAndRemoveUntil(
@@ -87,17 +88,18 @@ class _DashboardScreenState
         token: widget.token,
       );
 
-    } else {
+    } else if (role == 'admin') {
       panelTitle = 'Admin Panel';
 
-      panel = Center(
-        child: Text(
-          "Welcome, ${widget.user['name']}",
-          style: const TextStyle(
-            fontSize: 25,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+      panel = AdminPanel(
+        token: widget.token,
+      );
+
+    } else {
+      panelTitle = 'StudyLink';
+
+      panel = const Center(
+        child: Text('Unknown account role'),
       );
     }
 

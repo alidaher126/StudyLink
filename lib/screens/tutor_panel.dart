@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import 'tutor_bookings_screen.dart';
+import '../services/notification_service.dart';
 class TutorPanel extends StatefulWidget {
   final String token;
   final String userName;
@@ -76,6 +77,17 @@ class _TutorPanelState extends State<TutorPanel> {
           rooms = catalog['rooms'];
           slots = result['slots'];
         });
+        await NotificationService.syncBookings(
+          slots.where((slot) =>
+          slot['status'] == 'open' &&
+              (int.tryParse(slot['booked_count'].toString()) ?? 0) > 0
+          ).map((slot) => {
+            ...Map<String, dynamic>.from(slot),
+            'slot_id': slot['id'],
+            'status': 'booked',
+          }).toList(),
+          role: 'tutor',
+        );
       } else {
         setState(() {
           error = 'Could not load tutor data';
